@@ -765,18 +765,18 @@ input, select, textarea {
 #ev {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
   perspective: 900px;
 }
 .t {
   position: relative;
-  height: 82px;
+  height: 80px;
   transform-style: preserve-3d;
   transition: transform 0.6s cubic-bezier(.32, .72, .2, 1);
   cursor: pointer;
 }
-.t.span2 { grid-column: span 2; height: 68px; }
+.t.span2 { grid-column: span 2; height: 58px; }
 .t.fl { transform: rotateY(180deg); }
 .pg.on .t { animation: tileFlipIn 0.55s cubic-bezier(.22, 1, .36, 1) backwards; }
 @keyframes tileFlipIn { from { transform: rotateX(-75deg); opacity: 0; } }
@@ -788,12 +788,12 @@ input, select, textarea {
   -webkit-backface-visibility: hidden;
   border: 1px solid rgba(212, 168, 67, 0.45);
   border-radius: 12px;
-  padding: 8px 10px;
+  padding: 7px 9px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  line-height: 1.25;
+  gap: 1.5px;
+  line-height: 1.22;
 }
 .f {
   background: linear-gradient(155deg, rgba(112, 22, 39, 0.94), rgba(46, 6, 14, 0.96));
@@ -805,10 +805,64 @@ input, select, textarea {
   border: 1.2px solid rgba(245, 223, 156, 0.72);
   background: linear-gradient(155deg, #861c34 0%, #4d0b19 100%);
 }
+/* Special Highlight: Haldi (warm royal saffron-turmeric glow) */
+.t.haldi .f {
+  padding-top: 19px;
+  border: 1.4px solid #f7ca45;
+  background:
+    radial-gradient(ellipse 90% 70% at 100% 0%, rgba(250, 204, 21, 0.28), transparent 68%),
+    linear-gradient(155deg, #6e450a 0%, #412405 100%);
+  box-shadow: 0 0 16px rgba(247, 202, 69, 0.28), inset 0 1px 0 rgba(255, 236, 153, 0.35);
+}
+.t.haldi .f b { color: #ffe27a; }
+/* Special Highlight: Ladies Sangeet (luminous festive rose-gold glow) */
+.t.sangeet .f {
+  padding-top: 19px;
+  border: 1.4px solid #ff8ab3;
+  background:
+    radial-gradient(ellipse 90% 70% at 100% 0%, rgba(244, 63, 126, 0.34), transparent 68%),
+    linear-gradient(155deg, #7c143d 0%, #430820 100%);
+  box-shadow: 0 0 16px rgba(244, 114, 165, 0.32), inset 0 1px 0 rgba(255, 210, 228, 0.3);
+}
+.t.sangeet .f b { color: #ffc6dc; font-size: 11.8px; }
+.ev-badge {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-family: var(--sans);
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 218, 92, 0.22);
+  border: 1px solid rgba(255, 218, 92, 0.68);
+  color: #ffe89a;
+}
+.t.sangeet .ev-badge {
+  background: rgba(255, 138, 179, 0.2);
+  border-color: rgba(255, 138, 179, 0.72);
+  color: #ffd3e4;
+}
+.v-sched {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: -4px 0 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 168, 67, 0.26);
+  background: rgba(14, 2, 5, 0.4);
+  font-size: 11px;
+  color: var(--g2);
+}
+.v-sched span { font-weight: 500; color: var(--c); }
 .t.span2 .f { align-items: center; text-align: center; }
 .f b {
   font-family: var(--serif);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--g2);
 }
@@ -1551,6 +1605,7 @@ input, select, textarea {
               <div class="v-tag" id="v-tag"></div>
               <h3 id="v-name"></h3>
               <p id="v-addr"></p>
+              <div class="v-sched" id="v-sched" style="display:none"></div>
               <div class="btn-row">
                 <a class="btn sm" id="v-map" target="_blank" rel="noopener noreferrer">&#128205; Open Map</a>
                 <button class="btn sm ghost" type="button" id="v-copy">&#128203; Copy</button>
@@ -1691,7 +1746,9 @@ input, select, textarea {
     hiBless: '\u0906\u092A\u0915\u093E \u0906\u0936\u0940\u0930\u094D\u0935\u093E\u0926 \u0939\u0940 \u0939\u092E\u093E\u0930\u093E \u0938\u092C\u0938\u0947 \u092C\u0921\u093C\u093E \u0909\u092A\u0939\u093E\u0930 \u0939\u0948',
     events: [
       { ic: '\uD83E\uDEB4', name: 'Shubh Lagan', date: 'Fri, 29 Jan', time: '9:00 AM', venue: 'At Residence', addr: 'H.No.-03, Aniruddha Nagar, Bharatpur (Raj.)', map: 'Aniruddha+Nagar+Bharatpur+Rajasthan', cal: '20270129T033000Z/20270129T053000Z' },
-      { ic: '\uD83C\uDF8A', name: 'Bhaat', date: 'Sat, 30 Jan', time: '9:00 PM', venue: 'Hotel Amar Palace', addr: 'Near Kali Ki Bhagichi, Bharatpur (Raj.)', map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bhagichi+Bharatpur+Rajasthan', cal: '20270130T153000Z/20270130T180000Z' },
+      { ic: '\uD83C\uDF3C', name: 'Haldi', date: 'Sat, 30 Jan', time: '1:00 PM', venue: 'Hotel Amar Palace', addr: 'Near Kali Ki Bagichi, Bharatpur (Raj.)', map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bagichi+Bharatpur+Rajasthan', cal: '20270130T073000Z/20270130T100000Z', cls: 'haldi', badge: 'Special' },
+      { ic: '\uD83D\uDC83', name: 'Ladies Sangeet', date: 'Sat, 30 Jan', time: '7:00 PM', venue: 'Hotel Amar Palace', addr: 'Near Kali Ki Bagichi, Bharatpur (Raj.)', map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bagichi+Bharatpur+Rajasthan', cal: '20270130T133000Z/20270130T153000Z', cls: 'sangeet', badge: 'Special' },
+      { ic: '\uD83C\uDF8A', name: 'Bhaat', date: 'Sat, 30 Jan', time: '9:00 PM', venue: 'Hotel Amar Palace', addr: 'Near Kali Ki Bagichi, Bharatpur (Raj.)', map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bagichi+Bharatpur+Rajasthan', cal: '20270130T153000Z/20270130T180000Z' },
       { ic: '\uD83D\uDE4F', name: 'Gauri Pujan', date: 'Sun, 31 Jan', time: '11:00 AM', venue: 'Jwala Resort', addr: 'Behind Mukhiya Ji Dhaba, NH-21, Agra Road, Bharatpur', map: 'Jwala+Resort+NH-21+Agra+Road+Bharatpur+Rajasthan', cal: '20270131T053000Z/20270131T073000Z' },
       { ic: '\uD83D\uDC0E', name: 'Welcome Barat', date: 'Sun, 31 Jan', time: '6:00 PM', venue: 'Jwala Resort', addr: 'Behind Mukhiya Ji Dhaba, NH-21, Agra Road, Bharatpur', map: 'Jwala+Resort+NH-21+Agra+Road+Bharatpur+Rajasthan', cal: '20270131T123000Z/20270131T133000Z', feat: true },
       { ic: '\uD83C\uDF7D\uFE0F', name: 'Dinner', date: 'Sun, 31 Jan', time: '7:00 PM Onwards', venue: 'Jwala Resort', addr: 'Behind Mukhiya Ji Dhaba, NH-21, Agra Road, Bharatpur', map: 'Jwala+Resort+NH-21+Agra+Road+Bharatpur+Rajasthan', cal: '20270131T133000Z/20270131T163000Z' },
@@ -1703,19 +1760,22 @@ input, select, textarea {
         tag: 'Marriage Venue \u00B7 31 Jan & 01 Feb',
         name: 'Jwala Resort (Marriage Home)',
         addr: 'Behind Mukhiya Ji Dhaba, NH-21, Agra Road, Bharatpur (Raj.)',
-        map: 'Jwala+Resort+NH-21+Agra+Road+Bharatpur+Rajasthan'
+        map: 'Jwala+Resort+NH-21+Agra+Road+Bharatpur+Rajasthan',
+        sched: ['\uD83D\uDE4F Gauri Pujan \u2014 11:00 AM', '\uD83D\uDC0E Welcome Barat \u2014 6:00 PM', '\uD83D\uDD25 Dinner 7:00 PM \u00B7 Ceremony Mid Night']
       },
       {
-        tag: 'Bhaat Ceremony \u00B7 Sat, 30 Jan, 9:00 PM',
+        tag: 'Haldi \u00B7 Ladies Sangeet \u00B7 Bhaat (Sat, 30 Jan)',
         name: 'Hotel Amar Palace',
-        addr: 'Near Kali Ki Bhagichi, Bharatpur (Raj.)',
-        map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bhagichi+Bharatpur+Rajasthan'
+        addr: 'Near Kali Ki Bagichi, Bharatpur (Raj.)',
+        map: 'Hotel+Amar+Palace+Near+Kali+Ki+Bagichi+Bharatpur+Rajasthan',
+        sched: ['\uD83C\uDF3C Haldi \u2014 1:00 PM', '\uD83D\uDC83 Ladies Sangeet \u2014 7:00 PM', '\uD83C\uDF8A Bhaat \u2014 9:00 PM']
       },
       {
         tag: 'Shubh Lagan \u00B7 Fri, 29 Jan, 9:00 AM',
         name: 'Residence (Aam Ka Nagla Wale)',
         addr: 'H.No.-03, Aniruddha Nagar, Bharatpur (Raj.)',
-        map: 'Aniruddha+Nagar+Bharatpur+Rajasthan'
+        map: 'Aniruddha+Nagar+Bharatpur+Rajasthan',
+        sched: ['\uD83E\uDEB4 Shubh Lagan \u2014 9:00 AM']
       }
     ],
     welcome: ['Jaiprakash - Pramila', 'Ashok - Mithlesh', 'Umesh - Ranjana', 'Harish - Vinita', 'Mayank - Rama', 'Yogesh - Kritika', 'Rupesh - Pravesh'],
@@ -1831,7 +1891,7 @@ input, select, textarea {
   var evEl = $('#ev');
   CONFIG.events.forEach(function (ev, i) {
     var tile = document.createElement('div');
-    tile.className = 't' + (ev.feat ? ' feat' : '') + (ev.span2 ? ' span2' : '');
+    tile.className = 't' + (ev.feat ? ' feat' : '') + (ev.cls ? ' ' + ev.cls : '') + (ev.span2 ? ' span2' : '');
     tile.style.animationDelay = (0.08 + i * 0.04) + 's';
     tile.setAttribute('role', 'button');
     tile.setAttribute('tabindex', '0');
@@ -1844,6 +1904,7 @@ input, select, textarea {
 
     tile.innerHTML =
       '<div class="f">' +
+        (ev.badge ? '<span class="ev-badge">' + ev.badge + '</span>' : '') +
         '<b>' + ev.ic + ' ' + ev.name + '</b>' +
         '<span class="ev-dt">' + ev.date + ' &middot; ' + ev.time + '</span>' +
         '<em>' + ev.venue + '</em>' +
@@ -1901,6 +1962,13 @@ input, select, textarea {
       $('#v-name').textContent = v.name;
       $('#v-addr').textContent = v.addr;
       $('#v-map').href = 'https://www.google.com/maps/search/?api=1&query=' + v.map;
+      var sc = $('#v-sched');
+      if (v.sched && v.sched.length) {
+        sc.innerHTML = v.sched.map(function (s) { return '<span>' + s + '</span>'; }).join('');
+        sc.style.display = 'flex';
+      } else {
+        sc.style.display = 'none';
+      }
       panel.classList.remove('swap');
     };
     if (animate) {
