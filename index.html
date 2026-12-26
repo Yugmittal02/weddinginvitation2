@@ -1123,57 +1123,6 @@ input, select, textarea {
 }
 #replay-btn { width: 36px; padding: 0; font-size: 15px; }
 
-#snd {
-  position: fixed;
-  z-index: 15;
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  right: 10px;
-  height: 36px;
-  min-width: 36px;
-  padding: 0 12px;
-  border-radius: 99px;
-  border: 1px solid rgba(212, 168, 67, 0.62);
-  background: rgba(42, 6, 13, 0.82);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.6s ease 0.9s;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
-}
-.open #snd { opacity: 1; pointer-events: auto; }
-#snd-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--g2);
-  white-space: nowrap;
-}
-.eq {
-  display: flex;
-  gap: 2.5px;
-  align-items: flex-end;
-  height: 13px;
-}
-.eq i {
-  width: 2.4px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--g2);
-  transform-origin: bottom;
-  animation: eqBar 0.85s ease-in-out infinite alternate;
-}
-.eq i:nth-child(2) { animation-delay: -0.28s; }
-.eq i:nth-child(3) { animation-delay: -0.58s; }
-.eq i:nth-child(4) { animation-delay: -0.14s; }
-#snd.mu .eq i { animation: none; transform: scaleY(0.18); opacity: 0.6; }
-@keyframes eqBar { from { transform: scaleY(0.2); } }
-
 #nav {
   position: fixed;
   z-index: 15;
@@ -1358,7 +1307,6 @@ input, select, textarea {
   .pg { padding: 20px 14px; }
   .nm .couple-big { font-size: 32px; }
   .t { height: 86px; }
-  #snd-label { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1686,12 +1634,6 @@ input, select, textarea {
   <div class="ctl-pill" id="pg-ind" aria-live="polite">1 / 6</div>
 </div>
 
-<!-- Top-Right Music Equalizer (Shehnai -> Flute -> Mute) -->
-<button id="snd" type="button" aria-label="Toggle wedding music" title="Music: Shehnai / Flute / Mute">
-  <span id="snd-label">Shehnai</span>
-  <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-</button>
-
 <!-- Bottom Navigation -->
 <div id="nav" aria-label="Book page navigation">
   <button id="pv" type="button" aria-label="Previous page">&lsaquo;</button>
@@ -1729,9 +1671,6 @@ input, select, textarea {
 <script>
 (function () {
   'use strict';
-
-  /* Optional: place your own `shehnai.mp3` beside index.html and set CUSTOM_AUDIO_URL = 'shehnai.mp3' */
-  var CUSTOM_AUDIO_URL = '';
 
   var CONFIG = {
     bride: 'Prashansa',
@@ -2320,353 +2259,11 @@ input, select, textarea {
     }
   });
 
-  /* =========================================================
-     DUAL INDIAN CLASSICAL AUDIO ENGINE
-     Default: Mangal Shehnai (Raag Bhupali + Tanpura + Dholak)
-     Alternate: Bhupali Flute
-     Optional: CUSTOM_AUDIO_URL = 'shehnai.mp3'
-     ========================================================= */
-  var SA = 293.66;
-  var audioCtx = null, masterGain = null, reverbBus = null, noiseBuf = null;
-  var customAudio = null, droneNodes = [], audioTimer = null;
-  var musicMode = 'shehnai';
-  var muted = false, stepIdx = 0, nextT = 0, prevNote = 12;
-
-  var shehnaiTune = [
-    12,null,null,14, 16,null,14,null, 12,null,9,null, 7,null,9,12,
-    14,null,16,null, 19,null,16,14, 12,null,null,null, 9,null,12,null,
-    16,null,16,19, 21,null,19,16, 14,null,16,14, 12,null,9,7,
-    7,null,9,null, 12,null,14,16, 14,null,12,null, 12,null,null,null
-  ];
-  var keherwa = ['D', 'K', 'N', 'K', 'G', 'N', 'H', 'N'];
-
-  var FL_SC = [0, 2, 4, 7, 9];
-  var FL_PH = {
-    A: [[2,2],[3,2],[4,3],[3,1],[2,2],[1,2],[0,4]],
-    B: [[3,2],[4,2],[5,4],[4,2],[3,2],[2,2],[3,2]],
-    C: [[5,2],[6,2],[7,4],[6,2],[5,2],[4,2],[3,2]],
-    D: [[4,2],[3,2],[2,2],[1,2],[2,2],[3,2],[0,4]]
-  };
-  var FL_ML = [], FL_LEN = 0;
-  'ABCBAD'.split('').forEach(function (k) {
-    FL_PH[k].forEach(function (pair) { FL_ML[FL_LEN] = pair; FL_LEN += pair[1]; });
-  });
-  var FL_DR = [SA * 0.75, SA / 2, SA / 2, SA / 4];
-
-  function freqOf(semi) { return SA * Math.pow(2, semi / 12); }
-
-  function getNoise() {
-    if (!audioCtx || noiseBuf) { return noiseBuf; }
-    var len = Math.floor(audioCtx.sampleRate * 0.45);
-    var b = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    var ch = b.getChannelData(0);
-    for (var i = 0; i < len; i++) { ch[i] = Math.random() * 2 - 1; }
-    return (noiseBuf = b);
-  }
-
-  function makeReverb(dest) {
-    var bus = audioCtx.createGain(); bus.gain.value = 0.28;
-    var lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1950;
-    var d1 = audioCtx.createDelay(1.0); d1.delayTime.value = 0.24;
-    var g1 = audioCtx.createGain(); g1.gain.value = 0.34;
-    var d2 = audioCtx.createDelay(1.0); d2.delayTime.value = 0.38;
-    var g2 = audioCtx.createGain(); g2.gain.value = 0.24;
-    bus.connect(lp);
-    lp.connect(d1); d1.connect(g1); g1.connect(dest); g1.connect(d2);
-    d2.connect(g2); g2.connect(dest); g2.connect(d1);
-    return bus;
-  }
-
-  function startDrone() {
-    stopDrone();
-    var dg = audioCtx.createGain();
-    dg.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    dg.gain.linearRampToValueAtTime(0.052, audioCtx.currentTime + 1.6);
-    var dlp = audioCtx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 760; dlp.Q.value = 1.4;
-    dg.connect(dlp); dlp.connect(masterGain);
-
-    var lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
-    lfo.frequency.value = 0.16; lg.gain.value = 140;
-    lfo.connect(lg); lg.connect(dlp.frequency); lfo.start();
-    droneNodes.push(lfo);
-
-    [-12, -5, 0].forEach(function (n, idx) {
-      var o = audioCtx.createOscillator();
-      o.type = idx === 0 ? 'sawtooth' : 'triangle';
-      o.frequency.value = freqOf(n); o.detune.value = (idx - 1) * 2.5;
-      o.connect(dg); o.start();
-      droneNodes.push(o);
-    });
-    droneNodes.push(dg);
-  }
-
-  function stopDrone() {
-    droneNodes.forEach(function (n) {
-      try { if (n.stop) { n.stop(); } if (n.disconnect) { n.disconnect(); } } catch (e) {}
-    });
-    droneNodes = [];
-  }
-
-  function playShehnai(semi, start, dur) {
-    var env = audioCtx.createGain();
-    var end = start + dur + 0.09;
-    env.gain.setValueAtTime(0.0008, start);
-    env.gain.exponentialRampToValueAtTime(0.32, start + 0.065);
-    env.gain.setValueAtTime(0.27, Math.max(start + 0.08, end - 0.11));
-    env.gain.exponentialRampToValueAtTime(0.0008, end);
-
-    var f1 = audioCtx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 1120; f1.Q.value = 2.4;
-    var f2 = audioCtx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 2500; f2.Q.value = 3.0;
-    var lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4000;
-    var g1 = audioCtx.createGain(); g1.gain.value = 0.85;
-    var g2 = audioCtx.createGain(); g2.gain.value = 0.4;
-    f1.connect(g1); g1.connect(lp); f2.connect(g2); g2.connect(lp);
-    lp.connect(env); env.connect(masterGain);
-    if (reverbBus) { env.connect(reverbBus); }
-
-    var tf = freqOf(semi);
-    var sf = Math.abs(semi - prevNote) <= 5 ? freqOf(prevNote) : freqOf(semi - 1);
-    prevNote = semi;
-
-    var vib = audioCtx.createOscillator(), vg = audioCtx.createGain();
-    vib.frequency.value = 5.6;
-    vg.gain.setValueAtTime(0.1, start);
-    vg.gain.linearRampToValueAtTime(tf * 0.013, start + Math.min(0.22, dur * 0.55));
-    vib.connect(vg); vib.start(start); vib.stop(end + 0.03);
-
-    [['sawtooth', 0, 0.58], ['sawtooth', 4, 0.44], ['triangle', -2, 0.24]].forEach(function (sp) {
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = sp[0]; o.detune.value = sp[1];
-      o.frequency.setValueAtTime(sf, start);
-      o.frequency.exponentialRampToValueAtTime(tf, start + Math.min(0.1, dur * 0.36));
-      vg.connect(o.frequency); g.gain.value = sp[2];
-      o.connect(g); g.connect(f1); g.connect(f2);
-      o.start(start); o.stop(end + 0.03);
-    });
-
-    var nb = getNoise();
-    if (nb) {
-      var ns = audioCtx.createBufferSource(); ns.buffer = nb;
-      var nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2100; nf.Q.value = 1.8;
-      var ng = audioCtx.createGain();
-      ng.gain.setValueAtTime(0.0005, start);
-      ng.gain.linearRampToValueAtTime(0.03, start + 0.014);
-      ng.gain.exponentialRampToValueAtTime(0.0005, start + 0.06);
-      ns.connect(nf); nf.connect(ng); ng.connect(masterGain);
-      ns.start(start); ns.stop(start + 0.07);
-    }
-  }
-
-  function playDholak(hit, start) {
-    if (hit === 'D' || hit === 'G' || hit === 'H') {
-      var bay = audioCtx.createOscillator(), bg = audioCtx.createGain();
-      bay.type = 'sine';
-      bay.frequency.setValueAtTime(hit === 'D' ? 140 : (hit === 'H' ? 128 : 112), start);
-      bay.frequency.exponentialRampToValueAtTime(68, start + 0.14);
-      bg.gain.setValueAtTime(0.001, start);
-      bg.gain.exponentialRampToValueAtTime(hit === 'D' ? 0.34 : (hit === 'H' ? 0.27 : 0.2), start + 0.006);
-      bg.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
-      bay.connect(bg); bg.connect(masterGain);
-      bay.start(start); bay.stop(start + 0.26);
-    }
-    if (hit === 'D' || hit === 'N' || hit === 'H') {
-      var day = audioCtx.createOscillator(), dg = audioCtx.createGain();
-      day.type = 'triangle';
-      day.frequency.setValueAtTime(hit === 'N' ? 310 : 293.66, start);
-      day.frequency.exponentialRampToValueAtTime(284, start + 0.11);
-      dg.gain.setValueAtTime(0.001, start);
-      dg.gain.exponentialRampToValueAtTime(hit === 'N' ? 0.13 : 0.085, start + 0.004);
-      dg.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
-      day.connect(dg); dg.connect(masterGain);
-      day.start(start); day.stop(start + 0.16);
-    }
-    if (hit === 'K' || hit === 'D') {
-      var nb = getNoise();
-      if (nb) {
-        var ns = audioCtx.createBufferSource(); ns.buffer = nb;
-        var nf = audioCtx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = hit === 'K' ? 2400 : 3200;
-        var ng = audioCtx.createGain();
-        ng.gain.setValueAtTime(0.0005, start);
-        ng.gain.linearRampToValueAtTime(hit === 'K' ? 0.038 : 0.022, start + 0.004);
-        ng.gain.exponentialRampToValueAtTime(0.0005, start + 0.045);
-        ns.connect(nf); nf.connect(ng); ng.connect(masterGain);
-        ns.start(start); ns.stop(start + 0.05);
-      }
-    }
-  }
-
-  function playManjira(start) {
-    var m = audioCtx.createOscillator(), mg = audioCtx.createGain();
-    m.type = 'sine'; m.frequency.value = 3960;
-    mg.gain.setValueAtTime(0.0005, start);
-    mg.gain.exponentialRampToValueAtTime(0.013, start + 0.003);
-    mg.gain.exponentialRampToValueAtTime(0.0005, start + 0.22);
-    m.connect(mg); mg.connect(masterGain);
-    if (reverbBus) { mg.connect(reverbBus); }
-    m.start(start); m.stop(start + 0.24);
-  }
-
-  function playFlute(n, len, start) {
-    var fr = SA * Math.pow(2, (FL_SC[n % 5] + 12 * Math.floor(n / 5)) / 12);
-    var end = start + len * 0.34;
-    var g = audioCtx.createGain();
-    var vib = audioCtx.createOscillator(), vg = audioCtx.createGain();
-    vib.frequency.value = 5.4; vg.gain.value = fr * 0.012; vib.connect(vg);
-    g.gain.setValueAtTime(0.0005, start);
-    g.gain.linearRampToValueAtTime(0.18, start + 0.09);
-    g.gain.setValueAtTime(0.15, end - 0.08);
-    g.gain.linearRampToValueAtTime(0.0005, end + 0.12);
-    g.connect(reverbBus || masterGain);
-    [['triangle', 1, 1], ['sine', 2, 0.24]].forEach(function (sp) {
-      var o = audioCtx.createOscillator(), og = audioCtx.createGain();
-      o.type = sp[0]; o.frequency.value = fr * sp[1]; og.gain.value = sp[2];
-      vg.connect(o.frequency); o.connect(og); og.connect(g);
-      o.start(start); o.stop(end + 0.2);
-    });
-    vib.start(start); vib.stop(end + 0.2);
-  }
-
-  function playPluck(fr, start) {
-    var g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter();
-    lp.frequency.value = 900;
-    g.gain.setValueAtTime(0.0005, start);
-    g.gain.linearRampToValueAtTime(0.075, start + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0005, start + 3.2);
-    lp.connect(g); g.connect(reverbBus || masterGain);
-    [-4, 4].forEach(function (c) {
-      var o = audioCtx.createOscillator();
-      o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = c;
-      o.connect(lp); o.start(start); o.stop(start + 3.3);
-    });
-  }
-
-  function schedule() {
-    if (!audioCtx || !masterGain || muted) { return; }
-    var pace = 0.34;
-    while (nextT < audioCtx.currentTime + 0.55) {
-      if (musicMode === 'shehnai') {
-        var pos = stepIdx % shehnaiTune.length;
-        var note = shehnaiTune[pos];
-        if (note !== null) {
-          var steps = 1;
-          while (steps < shehnaiTune.length && shehnaiTune[(pos + steps) % shehnaiTune.length] === null) { steps++; }
-          playShehnai(note, nextT, steps * pace);
-        }
-        playDholak(keherwa[stepIdx % 8], nextT);
-        if (stepIdx % 8 === 0 || stepIdx % 8 === 4) { playManjira(nextT); }
-      } else {
-        var k = stepIdx % 8, m = FL_ML[stepIdx % FL_LEN];
-        if (!(stepIdx % 4)) { playPluck(FL_DR[(stepIdx >> 2) & 3], nextT); }
-        if (k === 0 || k === 4 || k === 6) { playDholak('D', nextT); }
-        else if (k === 2 || k === 3 || k === 5 || k === 7) { playDholak('N', nextT); }
-        if (m) { playFlute(m[0], m[1], nextT); }
-      }
-      nextT += pace;
-      stepIdx++;
-    }
-  }
-
-  function updateSoundUI() {
-    var btn = $('#snd'), lbl = $('#snd-label');
-    if (muted) {
-      btn.classList.add('mu');
-      lbl.textContent = 'Muted';
-      btn.setAttribute('aria-pressed', 'false');
-    } else {
-      btn.classList.remove('mu');
-      lbl.textContent = musicMode === 'shehnai' ? 'Shehnai' : 'Flute';
-      btn.setAttribute('aria-pressed', 'true');
-    }
-  }
-
-  function startAudio() {
-    if (CUSTOM_AUDIO_URL && musicMode === 'shehnai') {
-      try {
-        if (!customAudio) {
-          customAudio = new Audio(CUSTOM_AUDIO_URL);
-          customAudio.loop = true;
-          customAudio.volume = 0.72;
-        }
-        customAudio.play().then(function () { muted = false; updateSoundUI(); }, function () {
-          customAudio = null;
-          startSynth();
-        });
-        return;
-      } catch (e) { customAudio = null; }
-    }
-    startSynth();
-  }
-
-  function startSynth() {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { return; }
-    if (!audioCtx) {
-      audioCtx = new AC();
-      var comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
-      comp.connect(audioCtx.destination);
-      masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      masterGain.connect(comp);
-      reverbBus = makeReverb(masterGain);
-    }
-    if (audioCtx.state === 'suspended') { audioCtx.resume().catch(function () {}); }
-    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-    masterGain.gain.setValueAtTime(Math.max(0.001, masterGain.gain.value), audioCtx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(0.75, audioCtx.currentTime + 1.1);
-    stopDrone();
-    if (musicMode === 'shehnai') { startDrone(); }
-    stepIdx = 0; prevNote = 12;
-    nextT = audioCtx.currentTime + 0.08;
-    if (!audioTimer) {
-      schedule();
-      audioTimer = setInterval(schedule, 120);
-    }
-    muted = false;
-    updateSoundUI();
-  }
-
-  function muteAudio() {
-    muted = true;
-    if (customAudio) { try { customAudio.pause(); } catch (e) {} }
-    if (audioCtx && masterGain) {
-      masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.linearRampToValueAtTime(0.0005, audioCtx.currentTime + 0.4);
-    }
-    stopDrone();
-    updateSoundUI();
-  }
-
-  $('#snd').addEventListener('click', function () {
-    if (muted) {
-      musicMode = 'shehnai';
-      startAudio();
-      toast('\uD83C\uDFBA Mangal Shehnai Playing');
-    } else if (musicMode === 'shehnai' && !CUSTOM_AUDIO_URL) {
-      musicMode = 'flute';
-      stopDrone();
-      stepIdx = 0;
-      nextT = audioCtx ? audioCtx.currentTime + 0.08 : 0;
-      updateSoundUI();
-      toast('\uD83E\uDE88 Bhupali Flute Playing');
-    } else {
-      muteAudio();
-      toast('\uD83D\uDD07 Music Muted');
-    }
-  });
-
   document.addEventListener('visibilitychange', function () {
     cancelAnimationFrame(raf);
     lastFrame = 0;
-    if (document.hidden) {
-      if (audioCtx && audioCtx.state === 'running') { audioCtx.suspend().catch(function () {}); }
-      if (customAudio && !customAudio.paused) { try { customAudio.pause(); } catch (e) {} }
-    } else {
+    if (!document.hidden) {
       raf = requestAnimationFrame(renderLoop);
-      if (opened && !muted) {
-        if (customAudio && musicMode === 'shehnai') { customAudio.play().catch(function () {}); }
-        else if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume().catch(function () {}); }
-      }
     }
   });
 
@@ -2692,8 +2289,6 @@ input, select, textarea {
     }
     $$('.d').forEach(function (d) { d.style.display = ''; });
     document.body.classList.add('open');
-    startAudio();
-    updateSoundUI();
 
     openTimers.push(setTimeout(function () {
       if (!opened) { return; }

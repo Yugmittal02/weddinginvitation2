@@ -27,7 +27,6 @@ FEATURES
 - Page 3: Golden Moments — interactive 3D flip-tiles for all 9 ceremonies (with highlighted Haldi & Ladies Sangeet tiles), exact venue, address, Map & Calendar links
 - Page 5: 3D split-flap countdown + interactive 3-venue switcher (Jwala Resort, Amar Palace with 3-event schedule, Residence)
 - Page 6: WhatsApp RSVP, interactive RSVP bottom-sheet (localStorage + WhatsApp), Call Host, Share Invite & Fireworks trigger
-- Dual Indian classical music engine defaulting to Mangal Shehnai (Raag Bhupali + Tanpura drone + Dholak Keherwa + Manjira + Reverb), cycling to Bhupali Flute & Mute (plus optional shehnai.mp3 via CUSTOM_AUDIO_URL)
 
 HOSTING
 Push to GitHub Pages, Netlify, or Vercel — open index.html directly with zero build step required.
